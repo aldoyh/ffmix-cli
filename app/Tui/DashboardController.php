@@ -63,6 +63,11 @@ class DashboardController
         $state->environment = $this->environment->inspect();
         $screen->enter();
 
+        // Show animated splash screen for at least 3 seconds
+        $version = config('ffmix.version', '1.0.0');
+        $splash = new SplashScreen($this->environment, $version);
+        $splash->show($screen);
+
         try {
             while (true) {
                 $this->runner->tick();
@@ -110,6 +115,7 @@ class DashboardController
                 $state->previewSource = (int) $key;
                 $this->appendMacroStep($state, 'pvw', $state->previewSource);
                 $state->flashMessage = 'PVW selected '.$state->mixerSources[$state->previewSource - 1]['name'];
+                $state->flashMessageTime = microtime(true);
 
                 return true;
             }
@@ -118,6 +124,7 @@ class DashboardController
                 $state->programSource = $state->previewSource;
                 $this->appendMacroStep($state, 'cut', $state->programSource);
                 $state->flashMessage = 'CUT to PGM '.$state->mixerSources[$state->programSource - 1]['name'];
+                $state->flashMessageTime = microtime(true);
 
                 return true;
             }
@@ -126,6 +133,7 @@ class DashboardController
                 $state->programSource = $state->previewSource;
                 $this->appendMacroStep($state, 'auto', $state->programSource);
                 $state->flashMessage = 'AUTO transition to '.$state->mixerSources[$state->programSource - 1]['name'];
+                $state->flashMessageTime = microtime(true);
 
                 return true;
             }
@@ -141,6 +149,7 @@ class DashboardController
                 $active = $state->overlayKeys[$overlayIndex]['active'];
                 $this->appendMacroStep($state, 'overlay', ['index' => $overlayIndex, 'active' => $active]);
                 $state->flashMessage = $state->overlayKeys[$overlayIndex]['name'].($active ? ' key ON' : ' key OFF');
+                $state->flashMessageTime = microtime(true);
 
                 return true;
             }
@@ -195,6 +204,7 @@ class DashboardController
                 $state->audioChannels[$audioIndex]['mute'] = ! $state->audioChannels[$audioIndex]['mute'];
                 $this->appendMacroStep($state, 'audio_mute', ['index' => $audioIndex, 'mute' => $state->audioChannels[$audioIndex]['mute']]);
                 $state->flashMessage = $state->audioChannels[$audioIndex]['name'].($state->audioChannels[$audioIndex]['mute'] ? ' muted' : ' unmuted');
+                $state->flashMessageTime = microtime(true);
 
                 return true;
             }
@@ -204,10 +214,12 @@ class DashboardController
                     $state->macroRecording = true;
                     $state->macroSteps = [];
                     $state->flashMessage = 'Macro RECORD started';
+                    $state->flashMessageTime = microtime(true);
                 } else {
                     $state->macroRecording = false;
                     $path = $this->macros->save($state->macroName, $state->macroSteps);
                     $state->flashMessage = 'Macro saved -> '.$path;
+                    $state->flashMessageTime = microtime(true);
                 }
 
                 return true;
@@ -246,6 +258,7 @@ class DashboardController
         if ($key === 't') {
             $state->theme = $state->theme->toggle();
             $state->flashMessage = 'Switched to '.$state->theme->label().' theme';
+            $state->flashMessageTime = microtime(true);
 
             return true;
         }
@@ -324,9 +337,11 @@ class DashboardController
             if ($status['running']) {
                 $this->watchdog->stopBackgroundDaemon();
                 $state->flashMessage = 'Stopped Background Folder Watchdog';
+                $state->flashMessageTime = microtime(true);
             } else {
                 $pid = $this->watchdog->startBackgroundDaemon(3);
                 $state->flashMessage = "Started Background Folder Watchdog (PID {$pid})";
+                $state->flashMessageTime = microtime(true);
             }
 
             return true;
@@ -335,6 +350,7 @@ class DashboardController
         if ($key === 'z') {
             $results = $this->watchdog->scanAndNormalize($this->showPresets->active());
             $state->flashMessage = 'Watchdog scan normalized '.count($results).' media/slate asset(s) to MP4';
+            $state->flashMessageTime = microtime(true);
 
             return true;
         }
@@ -342,6 +358,7 @@ class DashboardController
         if ($key === 'h') {
             $state->pipeline->hwAccel = ! $state->pipeline->hwAccel;
             $state->flashMessage = 'Apple VideoToolbox HW Accel: '.($state->pipeline->hwAccel ? 'ENABLED' : 'DISABLED');
+            $state->flashMessageTime = microtime(true);
 
             return true;
         }
@@ -349,6 +366,7 @@ class DashboardController
         if ($key === 'r') {
             $this->runner->tick();
             $state->flashMessage = 'Batch queue active — '.$this->runner->activeCount().'/8 workers running';
+            $state->flashMessageTime = microtime(true);
 
             return true;
         }
@@ -412,6 +430,7 @@ class DashboardController
         if ($key === 's') {
             $created = $this->dropZones->scan();
             $state->flashMessage = 'Scanned Drop Zones: enqueued '.count($created).' new job(s)';
+            $state->flashMessageTime = microtime(true);
 
             return true;
         }
@@ -422,6 +441,7 @@ class DashboardController
             if ($job instanceof MediaJob) {
                 $this->runner->cancelJob($job->id);
                 $state->flashMessage = "Cancelled job #{$job->id}";
+                $state->flashMessageTime = microtime(true);
             }
 
             return true;
@@ -437,6 +457,7 @@ class DashboardController
                     'error_message' => null,
                 ]);
                 $state->flashMessage = "Re-queued job #{$job->id}";
+                $state->flashMessageTime = microtime(true);
             }
 
             return true;
@@ -448,6 +469,7 @@ class DashboardController
             if ($zone instanceof DropZone) {
                 $zone->update(['is_active' => ! $zone->is_active]);
                 $state->flashMessage = "Drop Zone '{$zone->name}' ".($zone->is_active ? 'activated' : 'paused');
+                $state->flashMessageTime = microtime(true);
             }
 
             return true;
@@ -491,6 +513,7 @@ class DashboardController
                     $state->macroName = $name;
                     $state->macroSteps = $this->macros->load($name);
                     $state->flashMessage = "Loaded macro '{$name}'";
+                    $state->flashMessageTime = microtime(true);
                 }
                 $state->modal = null;
             }
@@ -510,6 +533,7 @@ class DashboardController
                     $state->activePresetSlug = $picked->slug;
                     $state->pipeline = PipelineConfig::fromArray($picked->config);
                     $state->flashMessage = "Applied preset: {$picked->name}";
+                    $state->flashMessageTime = microtime(true);
                 }
                 $state->modal = null;
             }
@@ -529,6 +553,7 @@ class DashboardController
                     $picked->activate();
                     $state->applyShowPreset($picked);
                     $state->flashMessage = "Loaded Show Preset: {$picked->name}";
+                    $state->flashMessageTime = microtime(true);
                 }
                 $state->modal = null;
             }
@@ -547,6 +572,7 @@ class DashboardController
                 if ($picked !== null) {
                     $state->activeTransition = $picked;
                     $state->flashMessage = "Selected transition: {$picked}";
+                    $state->flashMessageTime = microtime(true);
                 }
                 $state->modal = null;
             }
@@ -565,6 +591,7 @@ class DashboardController
                 if ($picked !== null) {
                     $state->pipeline->color['lut_slug'] = $picked['slug'];
                     $state->flashMessage = "Applied Pro LUT: {$picked['name']}";
+                    $state->flashMessageTime = microtime(true);
                 }
                 $state->modal = null;
             }
@@ -604,19 +631,23 @@ class DashboardController
                 3 => $this->cycleValue($cfg->container, ['mp4', 'mkv', 'mov', 'webm', 'ts', 'mxf', 'gif'], function (string $next) use ($cfg, $state): void {
                     $cfg->container = $next;
                     $state->flashMessage = "Container -> {$next}";
+                    $state->flashMessageTime = microtime(true);
                 }),
                 4 => $this->cycleValue($cfg->videoCodec, ['h264', 'h265', 'h266', 'av1', 'prores', 'dnxhd', 'vp9', 'gif', 'copy'], function (string $next) use ($cfg, $state): void {
                     $cfg->videoCodec = $next;
                     $state->flashMessage = "Video codec -> {$next}";
+                    $state->flashMessageTime = microtime(true);
                 }),
                 5 => $this->cycleValue($cfg->audioCodec, ['aac', 'alac', 'mp3', 'flac', 'wav', 'opus', 'vorbis', 'copy'], function (string $next) use ($cfg, $state): void {
                     $cfg->audioCodec = $next;
                     $state->flashMessage = "Audio codec -> {$next}";
+                    $state->flashMessageTime = microtime(true);
                 }),
                 6 => $cfg->hwAccel = ! $cfg->hwAccel,
                 7 => $this->cycleValue($cfg->resolution, ['source', '720p', '1080p', '4k', '5k', '8k'], function (string $next) use ($cfg, $state): void {
                     $cfg->resolution = $next;
                     $state->flashMessage = "Resolution -> {$next}";
+                    $state->flashMessageTime = microtime(true);
                 }),
                 8 => $this->openPrompt($state, 'studio_crf', 'CRF quality (0-51):', (string) $cfg->crf),
                 9 => $this->openPrompt($state, 'studio_trim', 'Trim "start|end" (e.g. 00:05|00:30):', ($cfg->trimStart ?? '').'|'.($cfg->trimEnd ?? '')),
@@ -642,6 +673,7 @@ class DashboardController
                 default => null,
             };
             $state->flashMessage = 'Updated audio filter chain';
+            $state->flashMessageTime = microtime(true);
         } elseif ($state->tab === DashboardTab::VisualFx) {
             $c = &$state->pipeline->color;
             match ($idx) {
@@ -687,27 +719,33 @@ class DashboardController
                     $tc['contact_rows'],
                 );
                 $state->flashMessage = "Contact sheet saved -> {$res['output']}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($idx === 4) {
                 $tc['merge_mode'] = $tc['merge_mode'] === 'passthru' ? 'complex' : 'passthru';
                 $state->flashMessage = 'Merge mode -> '.$tc['merge_mode'];
+                $state->flashMessageTime = microtime(true);
             } elseif ($idx === 5) {
                 $inputs = array_values(array_filter(array_map('trim', explode(',', $tc['merge_inputs']))));
                 $mode = MergeMode::tryFrom($tc['merge_mode']) ?? MergeMode::Passthru;
                 $res = $this->merge->merge($inputs, $tc['merge_output'], $mode);
                 $state->flashMessage = "Merged {$res['count']} files -> {$res['output']}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($idx === 6) {
                 $args = $this->images->buildExportImagesCommand($tc['export_img_input'], $tc['export_img_pattern'], $tc['export_img_format']);
                 $this->images->execute($args);
                 $state->flashMessage = "Exported movie frames -> {$tc['export_img_pattern']}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($idx === 7) {
                 $args = $this->images->buildImagesToMovieCommand($tc['seq_input'], $tc['seq_output'], (float) $tc['seq_fps']);
                 $this->images->execute($args);
                 $state->flashMessage = "Built movie from images -> {$tc['seq_output']}";
+                $state->flashMessageTime = microtime(true);
             } else {
                 $this->openPrompt($state, 'tool_edit_'.$idx, 'Edit tool parameter:', '');
             }
         } catch (\Throwable $e) {
             $state->flashMessage = 'Tool error: '.$e->getMessage();
+            $state->flashMessageTime = microtime(true);
         }
     }
 
@@ -775,6 +813,7 @@ class DashboardController
     {
         if ($state->macroSteps === []) {
             $state->flashMessage = 'Macro has no steps';
+            $state->flashMessageTime = microtime(true);
 
             return;
         }
@@ -788,6 +827,7 @@ class DashboardController
         }
 
         $state->flashMessage = 'Executed macro with '.count($state->macroSteps).' step(s)';
+        $state->flashMessageTime = microtime(true);
     }
 
     private function applyMixerMacroStep(DashboardState $state, array $step): void
@@ -838,6 +878,7 @@ class DashboardController
             $state->streamActive = false;
             $this->appendMacroStep($state, 'stream', false);
             $state->flashMessage = 'Mixer HLS stream stopped';
+            $state->flashMessageTime = microtime(true);
 
             return;
         }
@@ -858,9 +899,11 @@ class DashboardController
             $state->streamOutput = 'public/hls/stream.m3u8';
             $this->appendMacroStep($state, 'stream', true);
             $state->flashMessage = "Mixer HLS stream started (PID {$pid})";
+            $state->flashMessageTime = microtime(true);
         } else {
             $state->streamActive = false;
             $state->flashMessage = 'Mixer HLS stream failed to start';
+            $state->flashMessageTime = microtime(true);
         }
     }
 
@@ -872,6 +915,7 @@ class DashboardController
             $state->recordActive = false;
             $this->appendMacroStep($state, 'record', false);
             $state->flashMessage = 'Mixer recording stopped';
+            $state->flashMessageTime = microtime(true);
 
             return;
         }
@@ -896,9 +940,11 @@ class DashboardController
             $state->recordActive = true;
             $this->appendMacroStep($state, 'record', true);
             $state->flashMessage = "Mixer recording started -> {$outputPath}";
+            $state->flashMessageTime = microtime(true);
         } else {
             $state->recordActive = false;
             $state->flashMessage = 'Mixer recording failed to start';
+            $state->flashMessageTime = microtime(true);
         }
     }
 
@@ -960,6 +1006,7 @@ class DashboardController
             if ($modal === 'macro_name' && $val !== '') {
                 $state->macroName = $val;
                 $state->flashMessage = "Macro name set to '{$val}'";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'macro_action' && $val !== '') {
                 $parsed = $this->parseMacroAction($val);
                 if ($parsed !== null) {
@@ -967,8 +1014,10 @@ class DashboardController
                     $state->macroName = $state->macroName ?: 'Manual Mix';
                     $this->applyMixerMacroStep($state, $parsed);
                     $state->flashMessage = 'Added & applied macro action: '.$parsed['action'];
+                    $state->flashMessageTime = microtime(true);
                 } else {
                     $state->flashMessage = 'Invalid macro action. Use pvw=2|cut=3|overlay=1:on|wait=2|stream=on|record=on';
+                    $state->flashMessageTime = microtime(true);
                 }
             } elseif ($modal === 'add_job' && $val !== '') {
                 $out = preg_replace('/\.[^.]+$/', '', $val).'_ffmix.'.$state->pipeline->container;
@@ -982,22 +1031,27 @@ class DashboardController
                     'command_preview' => $preview,
                 ]);
                 $state->flashMessage = "Enqueued job #{$job->id}: {$job->name}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'show_save' && $val !== '') {
                 $state->activeShowName = $val;
                 $saved = $this->showPresets->save($val, $state->toShowConfig());
                 $state->applyShowPreset($saved);
                 $state->flashMessage = "Saved & activated Show Preset '{$saved->slug}'";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'show_import' && $val !== '') {
                 $imported = $this->showPresets->importFromFile($val, true);
                 $state->applyShowPreset($imported);
                 $state->flashMessage = "Imported Show Preset '{$imported->name}'";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'show_export' && $val !== '') {
                 $active = $this->showPresets->active();
                 $path = $this->showPresets->exportToFile($active, $val);
                 $state->flashMessage = "Exported Show Preset -> {$path}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'show_rename' && $val !== '') {
                 $state->activeShowName = $val;
                 $state->flashMessage = "Show renamed to '{$val}' ([W] to save preset)";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'watchdog_in' && $val !== '') {
                 $state->watchdogInputDir = $val;
             } elseif ($modal === 'watchdog_out' && $val !== '') {
@@ -1033,6 +1087,7 @@ class DashboardController
                     'end' => null,
                 ];
                 $state->flashMessage = 'Added overlay: '.basename($val);
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'autocrop' && $val !== '') {
                 $crop = $this->autoCrop->detect($val);
                 $state->pipeline->crop = [
@@ -1044,18 +1099,22 @@ class DashboardController
                     'y' => $crop['y'],
                 ];
                 $state->flashMessage = "Auto Crop detected: {$crop['filter']}";
+                $state->flashMessageTime = microtime(true);
             } elseif ($modal === 'bitrate' && $val !== '') {
                 $res = $this->bitrate->analyze($val);
                 $state->flashMessage = 'Bitrate Avg: '.$this->bitrate->formatBps($res['avg_bps']);
+                $state->flashMessageTime = microtime(true);
                 $state->tab = DashboardTab::Analyzer;
             } elseif ($modal === 'quality' && str_contains($val, '|')) {
                 [$ref, $dist] = array_map('trim', explode('|', $val, 2));
                 $res = $this->quality->evaluate($ref, $dist);
                 $state->flashMessage = sprintf('Quality VMAF=%s Grade=%s', (string) ($res['vmaf'] ?? 'N/A'), $res['grade']);
+                $state->flashMessageTime = microtime(true);
                 $state->tab = DashboardTab::Analyzer;
             } elseif ($modal === 'probe' && $val !== '') {
                 $state->lastProbe = $this->probe->probe($val);
                 $state->flashMessage = 'Probed: '.basename($val);
+                $state->flashMessageTime = microtime(true);
                 $state->tab = DashboardTab::Monitor;
             } elseif ($modal === 'add_dropzone' && str_contains($val, '|')) {
                 [$name, $watch, $out, $preset] = array_pad(array_map('trim', explode('|', $val, 4)), 4, 'desktop');
@@ -1067,10 +1126,12 @@ class DashboardController
                     'is_active' => true,
                 ]);
                 $state->flashMessage = "Created Drop Zone #{$zone->id}: {$zone->name}";
+                $state->flashMessageTime = microtime(true);
                 $state->tab = DashboardTab::DropZones;
             }
         } catch (\Throwable $e) {
             $state->flashMessage = 'Error: '.$e->getMessage();
+            $state->flashMessageTime = microtime(true);
         }
     }
 
@@ -1092,6 +1153,7 @@ class DashboardController
         $next = $idx === false ? SubtitleMode::None : $modes[($idx + 1) % count($modes)];
         $state->pipeline->subtitles['mode'] = $next;
         $state->flashMessage = 'Subtitle mode -> '.$next->label();
+        $state->flashMessageTime = microtime(true);
     }
 
     private function itemCountForTab(DashboardState $state): int

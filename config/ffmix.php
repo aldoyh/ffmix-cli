@@ -49,12 +49,17 @@ return [
             'kind' => 'audio',
         ],
         [
-            'label' => 'Bahrain TV Live',
+            'label' => 'Bahrain TV Live (Master - Multi Quality)',
             'url' => 'https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/playlist.m3u8',
             'kind' => 'hls',
         ],
         [
-            'label' => 'Radio 98.4 Live',
+            'label' => 'Bahrain TV Live (Direct 720p)',
+            'url' => 'https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/chunklist_w2012149499_b1307000.m3u8',
+            'kind' => 'hls',
+        ],
+        [
+            'label' => 'Radio 98.4 Live (Audio Only)',
             'url' => 'https://5c7b683162943.streamlock.net/live/ngrp:radio-98-4_all/chunklist_w1027272218_b981072.m3u8',
             'kind' => 'audio-hls',
         ],
@@ -67,6 +72,7 @@ return [
     */
     'max_workers' => (int) env('FFMIX_MAX_WORKERS', 8),
     'default_theme' => env('FFMIX_THEME', 'dark'),
+    'version' => env('FFMIX_VERSION', '1.0.0'),
 
     /*
     |--------------------------------------------------------------------------

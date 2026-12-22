@@ -1,0 +1,106 @@
+<svg width="200" height="50" viewBox="0 0 200 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Main brand gradient -->
+    <linearGradient id="brandGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="50%" stop-color="#0891b2"/>
+      <stop offset="100%" stop-color="#0e7490"/>
+    </linearGradient>
+    
+    <!-- Accent gradient for "ff" mark -->
+    <linearGradient id="ffGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    
+    <!-- Glow filter -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- Inner shadow for depth -->
+    <filter id="innerShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feOffset dx="0" dy="2"/>
+      <feGaussianBlur stdDeviation="1" result="offset-blur"/>
+      <feComposite operator="out" in="SourceGraphic" in2="offset-blur" result="inverse"/>
+      <feFlood flood-color="rgba(0,0,0,0.3)" result="color"/>
+      <feComposite operator="in" in="color" in2="inverse" result="shadow"/>
+      <feComposite operator="over" in="shadow" in2="SourceGraphic"/>
+    </filter>
+    
+    <!-- Subtle noise texture -->
+    <filter id="noise" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch" result="noise"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+    </filter>
+  </defs>
+  
+  <!-- Background rounded rect with subtle gradient -->
+  <rect width="200" height="50" rx="12" fill="#0f1419"/>
+  <rect width="200" height="50" rx="12" fill="url(#brandGradient)" opacity="0.08"/>
+  <rect width="200" height="50" rx="12" fill="url(#noise)" opacity="0.03"/>
+  
+  <!-- Subtle top highlight -->
+  <rect x="1" y="1" width="198" height="1" rx="0.5" fill="rgba(6,182,212,0.3)"/>
+  <rect x="1" y="1" width="1" height="48" rx="0.5" fill="rgba(6,182,212,0.2)"/>
+  
+  <!-- "ff" Monogram Mark - Professional broadcast style -->
+  <g transform="translate(18, 7)" filter="url(#glow)">
+    <!-- First "f" - vertical stroke with crossbar -->
+    <path d="M0 0 L18 0 M9 0 L9 28 M0 14 L14 14" 
+          stroke="url(#ffGradient)" 
+          stroke-width="2.8" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"/>
+    <!-- Second "f" -->
+    <path d="M22 0 L40 0 M31 0 L31 28 M22 14 L36 14" 
+          stroke="url(#ffGradient)" 
+          stroke-width="2.8" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"/>
+  </g>
+  
+  <!-- Connecting line between f's - subtle broadcast cue -->
+  <line x1="38" y1="20" x2="44" y2="20" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.6"/>
+  
+  <!-- "Mix" Wordmark - Bold, modern -->
+  <text x="56" y="33" 
+        font-family="Instrument Sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" 
+        font-size="26" 
+        font-weight="700" 
+        fill="#f7f8fa" 
+        letter-spacing="-0.03em"
+        paint-order="stroke fill"
+        stroke="rgba(0,0,0,0.5)" 
+        stroke-width="0.5">Mix</text>
+  
+  <!-- Version badge - broadcast style pill -->
+  <g transform="translate(146, 8)">
+    <!-- Badge background -->
+    <rect width="48" height="34" rx="17" fill="#0a0e12" stroke="#06b6d4" stroke-width="1.5" opacity="0.9"/>
+    <rect width="48" height="34" rx="17" fill="url(#brandGradient)" opacity="0.15"/>
+    
+    <!-- Version text -->
+    <text x="24" y="22" 
+          font-family="JetBrains Mono, 'Fira Code', 'SF Mono', monospace" 
+          font-size="11" 
+          font-weight="600" 
+          fill="#22d3ee" 
+          text-anchor="middle"
+          dominant-baseline="middle"
+          letter-spacing="0.02em">v1.0.0</text>
+    
+    <!-- Subtle pulse indicator dot -->
+    <circle cx="42" cy="17" r="3" fill="#22d3ee" opacity="0.8">
+      <animate attributeName="opacity" values="0.8;1;0.8" dur="2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  
+  <!-- Broadcast "ON AIR" style accent line -->
+  <rect x="12" y="44" width="176" height="2" rx="1" fill="url(#brandGradient)" opacity="0.4"/>
+</svg>

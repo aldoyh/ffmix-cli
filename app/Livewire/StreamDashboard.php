@@ -11,7 +11,7 @@ use Livewire\Component;
 
 class StreamDashboard extends Component
 {
-    public $streamUrl = 'https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/playlist.m3u8';
+    public $streamUrl = 'https://5c7b683162943.streamlock.net/live/ngrp:bahraintvmain_all/chunklist_w2012149499_b1307000.m3u8';
 
     public $streamType = 'hls';
 

@@ -14,7 +14,7 @@ use App\Tui\DashboardRenderer;
 use App\Tui\DashboardState;
 use Illuminate\Support\Facades\Process;
 
-it('renders the multi-line ffMix ASCII banner and Show Name in a concise container', function (): void {
+it('renders the dramatic ffMix ASCII banner with version and Show Name', function (): void {
     /** @var DashboardRenderer $renderer */
     $renderer = app(DashboardRenderer::class);
     $state = new DashboardState;
@@ -25,11 +25,12 @@ it('renders the multi-line ffMix ASCII banner and Show Name in a concise contain
     $plain = Ansi::strip($frame);
     $lines = explode("\n", $plain);
 
-    expect($lines[1])->toContain('▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀')
-        ->and($lines[2])->toContain('█▀  █▀  █ ▀ █ █  █')
-        ->and($lines[3])->toContain('▀   ▀   ▀   ▀ ▀ ▄▀▄')
+    // Check for the new dramatic logo - large ffMix ASCII art
+    expect($plain)->toContain('███████')
+        ->and($plain)->toContain('▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀')
         ->and($plain)->toContain('SHOW: Evening Keynote Live')
-        ->and($plain)->toContain('Show Control, Watchdog & HTML DSK');
+        ->and($plain)->toContain('Show Control, Watchdog & HTML DSK')
+        ->and($plain)->toContain('v1.0.0');
 });
 
 it('includes all basic xfade transitions and the Logo Sting transition', function (): void {

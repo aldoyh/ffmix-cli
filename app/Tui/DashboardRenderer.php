@@ -34,6 +34,11 @@ class DashboardRenderer
 
     public function render(DashboardState $state, int $width, int $height): string
     {
+        // Minimum terminal size
+        if ($width < 60 || $height < 20) {
+            return "\e[2J\e[HTerminal too small. Minimum 60x20 required. Current: {$width}x{$height}";
+        }
+
         // Cap the rendering width so the TUI never over-stretches on very wide terminals.
         // Content is centered within the actual terminal width.
         $maxWidth = 120;
@@ -76,17 +81,41 @@ class DashboardRenderer
         // Bottom Footer Bar
         $lines[] = $leftPad.$this->renderFooter($state, $effectiveWidth, $theme);
 
-        return implode("\n", $lines);
+        // Build final frame as exact terminal dimensions to prevent any flickering/jumping
+        // Create a blank canvas of spaces (width x height)
+        $canvas = array_fill(0, $height, str_repeat(' ', $width));
+
+        // Draw each line onto canvas at correct position
+        foreach ($lines as $rowIdx => $line) {
+            if ($rowIdx >= $height) {
+                break;
+            }
+            $visibleWidth = Ansi::width($line);
+            // If line is wider than terminal, truncate visible portion
+            if ($visibleWidth > $width) {
+                $line = Ansi::truncate($line, $width);
+                $visibleWidth = $width;
+            }
+            // Place line on canvas (it already has correct visible width or less)
+            $canvas[$rowIdx] = $line;
+            // Pad remainder of line with spaces to overwrite previous frame
+            if ($visibleWidth < $width) {
+                $canvas[$rowIdx] .= str_repeat(' ', $width - $visibleWidth);
+            }
+        }
+
+        return implode("\n", $canvas);
     }
 
     /**
-     * Concise 3-line ffMix ASCII logo banner paired with Show Name & live telemetry inside one box.
+     * Dramatically improved ffMix ASCII logo banner with version, paired with Show Name & live telemetry inside one box.
      *
      * @return list<string>
      */
     private function renderBannerContainer(DashboardState $state, int $width, Theme $theme): array
     {
         $env = $state->environment;
+        $version = config('ffmix.version', '1.0.0');
         $ffBadge = $env['available'] ? "FFmpeg {$env['version']}" : 'FFmpeg:missing';
         $vtBadge = $env['videotoolbox'] ? 'VT:ON' : 'VT:OFF';
         $wdStatus = $this->watchdog->daemonStatus();
@@ -94,11 +123,47 @@ class DashboardRenderer
         $normCount = NormalizedAsset::query()->where('status', 'ready')->count();
         $workers = sprintf('Workers:%d/%d', $this->runner->activeCount(), $this->runner->maxWorkers());
 
-        $logo = [
-            $theme->accent('▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀'),
-            $theme->accent('█▀  █▀  █ ▀ █ █  █ '),
-            $theme->muted('▀   ▀   ▀   ▀ ▀ ▄▀▄'),
-        ];
+        // Dynamic logo based on terminal width
+        if ($width >= 100) {
+            $logo = [
+                $theme->accent('    ███████╗ ██████╗ ██████╗ ██████╗ ██╗     ███████╗ ██████╗  █████╗ ███╗   ██╗'),
+                $theme->accent('    ██╔════╝██╔═══██╗██╔══██╗██╔══██╗██║     ██╔════╝██╔═══██╗██╔══██╗████╗  ██║'),
+                $theme->accent('    ███████╗██║   ██║██████╔╝██████╔╝██║     █████╗  ██║   ██║███████║██╔██╗ ██║'),
+                $theme->accent('    ╚════██║██║   ██║██╔══██╗██╔═══╝ ██║     ██╔══╝  ██║   ██║██╔══██║██║╚██╗██║'),
+                $theme->accent('    ███████║╚██████╔╝██║  ██║██║     ███████╗███████╗╚██████╔╝██║  ██║██║ ╚████║'),
+                $theme->accent('    ╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝     ╚══════╝╚══════╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝'),
+                $theme->muted(''),
+                $theme->success('    ▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀    ▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀    ▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀'),
+                $theme->success('    █▀  █▀  █ ▀ █ █  █     █▀  █▀  █ ▀ █ █  █     █▀  █▀  █ ▀ █ █  █ '),
+                $theme->muted('    ▀   ▀   ▀   ▀ ▀ ▄▀▄     ▀   ▀   ▀   ▀ ▀ ▄▀▄     ▀   ▀   ▀   ▀ ▀ ▄▀▄'),
+                $theme->muted(''),
+                $theme->accent('    ╔═══════════════════════════════════════════════════════════════════════╗'),
+                $theme->accent('    ║  FaceTime Multiview  •  Broadcast Studio  •  Live Production Suite  ║'),
+                $theme->accent('    ╚═══════════════════════════════════════════════════════════════════════╝'),
+            ];
+        } elseif ($width >= 70) {
+            $logo = [
+                $theme->accent('    ███████ ██████  ██████  ██████  ██     ███████ ██████  █████  ███   ██'),
+                $theme->accent('    ██      ██   ██ ██   ██ ██   ██ ██     ██      ██   ██ ██   ██ ████  ██'),
+                $theme->accent('    ███████ ██   ██ ██████  ██████  ██     █████   ██   ██ ███████ ██ ██ ██'),
+                $theme->accent('         ██ ██   ██ ██   ██ ██   ██ ██     ██      ██   ██ ██   ██ ██  ████'),
+                $theme->accent('    ███████  ██████  ██   ██ ██       ███████ ███████  ██████  ██   ██ ██  ██'),
+                $theme->muted(''),
+                $theme->success('    ▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀     █▀ █▀ █ ▀ █ █  █     ▀   ▀   ▀   ▀ ▀ ▄▀▄'),
+                $theme->muted(''),
+                $theme->accent('    ╔═════════════════════════════════════════════════════════════════╗'),
+                $theme->accent("    ║  ffMix  •  FaceTime Multiview  •  Broadcast Studio  •  v{$version}  ║"),
+                $theme->accent('    ╚════════════════════════════════════════════════════════════════╝'),
+            ];
+        } else {
+            $logo = [
+                $theme->success('    ▄▀▀ ▄▀▀ █▄ ▄█ ▀ ▀▄▀    █▀ █▀ █ ▀ █ █  █     ▀   ▀   ▀   ▀ ▀ ▄▀▄'),
+                $theme->muted(''),
+                $theme->bold("    ffMix FaceTime Multiview  •  Broadcast Studio  •  v{$version}"),
+                $theme->muted(''),
+                $theme->muted('    FFmpeg: '.($env['available'] ? $env['version'] : 'unavailable').'  •  '.date('H:i:s')),
+            ];
+        }
 
         $showLabel = $theme->bold('SHOW: ').$theme->success($state->activeShowName);
         $presetMeta = $theme->muted("Preset: {$state->activeShowSlug} ({$state->normalizeWidth}x{$state->normalizeHeight}@{$state->normalizeFps}fps)");
@@ -110,11 +175,28 @@ class DashboardRenderer
 
         $innerWidth = max(40, $width - 4);
         $rows = [];
-        $rows[] = $this->composeBannerRow($logo[0], $showLabel, $right1, $innerWidth, $theme);
-        $rows[] = $this->composeBannerRow($logo[1], $presetMeta, $right2, $innerWidth, $theme);
-        $rows[] = $this->composeBannerRow($logo[2], $dskMeta, $right3, $innerWidth, $theme);
+        foreach ($logo as $idx => $line) {
+            if ($idx < 3) {
+                $center = [$showLabel, $presetMeta, $dskMeta][$idx] ?? '';
+                $right = [$right1, $right2, $right3][$idx] ?? '';
+                $rows[] = $this->composeBannerRow($line, $center, $right, $innerWidth, $theme);
+            } else {
+                // For additional logo lines, just display the logo centered
+                $rows[] = Ansi::fit($line, $innerWidth);
+            }
+        }
 
-        return Ansi::box('ffMix Broadcast & Media Studio', $rows, $width, 5, $theme, true);
+        // If logo has fewer than 3 lines, pad with empty rows for the info
+        while (count($rows) < 3) {
+            $idx = count($rows);
+            $center = [$showLabel, $presetMeta, $dskMeta][$idx] ?? '';
+            $right = [$right1, $right2, $right3][$idx] ?? '';
+            $rows[] = $this->composeBannerRow('', $center, $right, $innerWidth, $theme);
+        }
+
+        $boxTitle = "ffMix Broadcast & Media Studio  •  v{$version}";
+
+        return Ansi::box($boxTitle, $rows, $width, max(5, count($logo)), $theme, true);
     }
 
     private function composeBannerRow(string $logoLine, string $center, string $right, int $innerWidth, Theme $theme): string

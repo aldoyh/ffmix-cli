@@ -82,6 +82,8 @@ class DashboardState
 
     public string $flashMessage = 'Ready — [?] Help  [1-9] Tabs  [S] Show Presets  [w] Watchdog';
 
+    public float $flashMessageTime = 0.0;
+
     /** @var array<string, mixed>|null */
     public ?array $lastProbe = null;
 

@@ -72,6 +72,8 @@ class TerminalScreen
 
     public function drawFrame(string $frame): void
     {
+        // Move cursor to home position WITHOUT clearing screen
+        // This prevents flickering/jumping. The frame must be full-screen height.
         fwrite(STDOUT, "\e[H".$frame);
         fflush(STDOUT);
     }
@@ -97,13 +99,59 @@ class TerminalScreen
             "\e[B", "\eOB" => 'DOWN',
             "\e[C", "\eOC" => 'RIGHT',
             "\e[D", "\eOD" => 'LEFT',
-            "\e[Z" => 'SHIFT_TAB',
+            "\r", "\n" => 'ENTER',
             "\t" => 'TAB',
-            "\n", "\r" => 'ENTER',
-            "\x7f", "\x08" => 'BACKSPACE',
-            "\x03" => 'CTRL_C',
-            "\e" => 'ESC',
-            default => $bytes,
+            "\177", "\b" => 'BACKSPACE',
+            ' ' => 'SPACE',
+            'q', 'Q' => 'Q',
+            'w', 'W' => 'W',
+            'e', 'E' => 'E',
+            'r', 'R' => 'R',
+            't', 'T' => 'T',
+            'y', 'Y' => 'Y',
+            'u', 'U' => 'U',
+            'i', 'I' => 'I',
+            'o', 'O' => 'O',
+            'p', 'P' => 'P',
+            'a', 'A' => 'A',
+            's', 'S' => 'S',
+            'd', 'D' => 'D',
+            'f', 'F' => 'F',
+            'g', 'G' => 'G',
+            'h', 'H' => 'H',
+            'j', 'J' => 'J',
+            'k', 'K' => 'K',
+            'l', 'L' => 'L',
+            'z', 'Z' => 'Z',
+            'x', 'X' => 'X',
+            'c', 'C' => 'C',
+            'v', 'V' => 'V',
+            'b', 'B' => 'B',
+            'n', 'N' => 'N',
+            'm', 'M' => 'M',
+            '1' => '1',
+            '2' => '2',
+            '3' => '3',
+            '4' => '4',
+            '5' => '5',
+            '6' => '6',
+            '7' => '7',
+            '8' => '8',
+            '9' => '9',
+            '0' => '0',
+            "\e" => 'ESCAPE',
+            "\e[3~" => 'DELETE',
+            "\e[5~" => 'PAGE_UP',
+            "\e[6~" => 'PAGE_DOWN',
+            "\e[H" => 'HOME',
+            "\e[F" => 'END',
+            default => null,
         };
+    }
+
+    public function write(string $text): void
+    {
+        fwrite(STDOUT, $text);
+        fflush(STDOUT);
     }
 }

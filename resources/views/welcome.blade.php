@@ -12,14 +12,16 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="multiview-body">
+        @include('components.splash-screen', ['duration' => 3000, 'version' => config('ffmix.version', '1.0.0')])
         <main class="multiview-app" aria-label="ffMix FaceTime multiview control room">
             <header class="multiview-header">
                 <div class="multiview-brand">
-                    <div class="brand-logo" role="img" aria-label="ffMix">
-                        <span>ff</span><strong>Mix</strong>
+                    <div class="brand-logo" role="img" aria-label="ffMix FaceTime Multiview">
+                        <img src="/logo.svg" alt="" width="160" height="40" loading="eager" />
                     </div>
-                    <div>
+                    <div class="brand-meta">
                         <p class="brand-context">FaceTime Multiview · {{ config('ffmix.builtin_show_presets.0.name', 'Main Broadcast Live') }}</p>
+                        <span class="brand-version" aria-label="Version {{ config('ffmix.version', '1.0.0') }}">v{{ config('ffmix.version', '1.0.0') }}</span>
                     </div>
                 </div>
 
